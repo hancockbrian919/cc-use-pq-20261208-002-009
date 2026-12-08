@@ -17,6 +17,14 @@ import { examineEvidence, exportEvidence } from '../lib/journal/evidence.js';
 import { listRequests, policyIdentity, quotaStatus, readEventPage, requestStatus } from '../lib/journal/inspect.js';
 import { attestSyntheticChannel } from '../lib/relay/observe.js';
 import { claimPacket, installRelay, openRelay, recordRelayResult } from '../lib/relay/hub.js';
+import {
+  issueGrant, listGrants, shareBoard, mergeSiteBundle, exportSiteRecordEvidence
+} from '../lib/outage/center.js';
+import { verifySiteEvidence } from '../lib/outage/verify.js';
+import {
+  openSite, initSite, installGrant, listSiteGrants, siteStage, siteDispatch,
+  siteCancel, siteSweep, siteUncertain, siteCollect, siteQuota, siteStatus, exportSiteBundle
+} from '../lib/outage/site.js';
 import { check, readJson } from '../lib/format.js';
 import { generateIdentity } from '../lib/signature.js';
 
@@ -58,6 +66,24 @@ const commands = {
   'evidence': [openDesk, ['id'], [], (a, db) => exportEvidence(db, a.id)],
   'policy-identity': [openDesk, ['version'], [], (a, db) => policyIdentity(db, a.version)],
   'verify': [null, ['input','trust'], [], a => examineEvidence(a.input, readJson(a.trust))],
+  'grant-issue': [openDesk, ['input','key'], ['now'], (a, db) => issueGrant(db, a.input, a.key, a.now)],
+  'grant-list': [openDesk, [], ['day','route'], (a, db) => listGrants(db, { day: a.day, route: a.route })],
+  'share-board': [openDesk, [], ['day','route','now'], (a, db) => shareBoard(db, a.now, { day: a.day, route: a.route })],
+  'merge-site': [openDesk, ['input'], ['now'], (a, db) => mergeSiteBundle(db, a.input, a.now)],
+  'site-evidence': [openDesk, ['id'], ['grant'], (a, db) => exportSiteRecordEvidence(db, a.id, a.grant ?? null)],
+  'verify-site': [null, ['input','trust'], [], a => verifySiteEvidence(a.input, readJson(a.trust))],
+  'site-init': [openSite, ['input'], ['now'], (a, db) => initSite(db, a.input, a.now)],
+  'grant-install': [openSite, ['input'], ['now'], (a, db) => installGrant(db, a.input, a.now)],
+  'site-grants': [openSite, [], ['now'], (a, db) => listSiteGrants(db)],
+  'site-reserve': [openSite, ['input'], ['grant','now'], (a, db) => siteStage(db, a.input, a.now, { grant: a.grant })],
+  'site-depart': [openSite, ['id','input','key'], ['now'], (a, db) => siteDispatch(db, a.id, a.input, a.key, a.now)],
+  'site-cancel': [openSite, ['id'], ['now'], (a, db) => siteCancel(db, a.id, a.now)],
+  'site-sweep': [openSite, [], ['now'], (a, db) => siteSweep(db, a.now)],
+  'site-uncertain': [openSite, ['id'], ['now'], (a, db) => siteUncertain(db, a.id, a.now)],
+  'site-collect': [openSite, ['input'], ['now'], (a, db) => siteCollect(db, a.input, a.now)],
+  'site-status': [openSite, ['id'], ['now'], (a, db) => siteStatus(db, a.id, a.now)],
+  'site-quota': [openSite, [], ['now'], (a, db) => siteQuota(db, a.now)],
+  'site-export': [openSite, ['key'], ['now'], (a, db) => exportSiteBundle(db, a.key, a.now)],
   'relay-init': [openRelay, ['input'], [], (a, db) => installRelay(db, a.input)],
   'relay-attest': [openRelay, ['input','key'], ['now'], (a, db) => attestSyntheticChannel(db, a.input, a.key, a.now)],
   'relay-claim': [openRelay, ['input','channel'], ['now'], (a, db) => claimPacket(db, a.input, a.channel, a.now)],
